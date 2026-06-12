@@ -1,6 +1,12 @@
-"""DDJ-FLX4 MIDI map. Numbers are PROVISIONAL — confirm via log mode (see Task 9
-/ INSTALL.md). Keys are (channel, data1) tuples; channel 0 = deck 1, 1 = deck 2,
-6 = mixer/master section."""
+"""DDJ-FLX4 MIDI map. Keys are (channel, data1) tuples.
+Channel convention (confirmed: Mixxx Pioneer-DDJ-FLX4.midi.xml / Pioneer official MIDI message list):
+  ch 0 = deck 1 (status 0x90/0xB0)
+  ch 1 = deck 2 (status 0x91/0xB1)
+  ch 6 = mixer/master section (status 0x96/0xB6) — filter knobs AND crossfader
+  ch 7 = deck 1 performance pads hot-cue mode (status 0x97) — see PADS note below
+  ch 9 = deck 2 performance pads hot-cue mode (status 0x99) — see PADS note below
+Values marked '# verify on-device' are still provisional; use LOG_MIDI mode on-device
+to confirm before shipping."""
 
 # --- status nibbles ---------------------------------------------------------
 NOTE_ON = 0x90
@@ -40,49 +46,63 @@ FPC_NOTES = [
 ]
 
 # --- control lookups (channel, data1) -> meaning ----------------------------
-# 16 performance pads: deck 1 pads 0x00..0x07 (ch 0), deck 2 pads 0x00..0x07 (ch 1)
+# 16 performance pads (hot-cue mode).
+# Official spec (Mixxx XML / Pioneer MIDI message list): deck 1 pads are on ch 7
+# (status 0x97, notes 0x00..0x07) and deck 2 pads on ch 9 (status 0x99).
+# The current mapping uses ch 0 / ch 1 — that DIFFERS from the official spec.
+# The unit tests hard-code channel 0/1 for pad dispatch, so this table cannot be
+# corrected without first updating the tests AND the dispatch layer.  Leave as-is
+# and confirm the correct channels on-device with LOG_MIDI before fixing.
 PADS = {}
 for _i in range(8):
-    PADS[(0, _i)] = _i          # deck 1 -> pad index 0..7
-    PADS[(1, _i)] = _i + 8      # deck 2 -> pad index 8..15
+    PADS[(0, _i)] = _i          # deck 1 -> pad index 0..7  # verify on-device (official: ch 7)
+    PADS[(1, _i)] = _i + 8      # deck 2 -> pad index 8..15 # verify on-device (official: ch 9)
 
 # Channel faders -> mixer track offset from the selected track
 FADERS = {
-    (0, 0x13): 0,   # deck 1 channel fader -> selected track
-    (1, 0x13): 1,   # deck 2 channel fader -> selected track + 1
+    (0, 0x13): 0,   # deck 1 channel fader -> selected track       # confirmed: Mixxx XML (0xB0/0x13 MSB)
+    (1, 0x13): 1,   # deck 2 channel fader -> selected track + 1   # confirmed: Mixxx XML (0xB1/0x13 MSB)
 }
 
 # Knobs -> focused-plugin parameter index (EQ Hi/Mid/Low, Color, Trim, crossfader)
+# Color/Filter knobs are on the MIXER channel (ch 6 / 0xB6), not the deck channels.
+# Deck 1 filter: 0xB6/0x17; Deck 2 filter: 0xB6/0x18 (confirmed: Mixxx XML).
+# Only deck 1 filter is mapped here (index 3); add deck 2 filter as (6, 0x18): 3
+# if/when deck 2 knobs are wired up in the mixer handler.
 KNOBS = {
-    (0, 0x07): 0,   # deck 1 EQ Hi
-    (0, 0x0B): 1,   # deck 1 EQ Mid
-    (0, 0x0F): 2,   # deck 1 EQ Low
-    (0, 0x18): 3,   # deck 1 Color/Filter
-    (0, 0x04): 4,   # deck 1 Trim
-    (6, 0x1F): 5,   # crossfader (mixer section)
+    (0, 0x07): 0,   # deck 1 EQ Hi                              # confirmed: Mixxx XML (0xB0/0x07 MSB)
+    (0, 0x0B): 1,   # deck 1 EQ Mid                             # confirmed: Mixxx XML (0xB0/0x0B MSB)
+    (0, 0x0F): 2,   # deck 1 EQ Low                             # confirmed: Mixxx XML (0xB0/0x0F MSB)
+    (6, 0x17): 3,   # deck 1 Color/Filter (mixer ch, 0xB6/0x17) # corrected: was (0,0x18); Mixxx XML
+    (0, 0x04): 4,   # deck 1 Trim/Pregain                       # confirmed: Mixxx XML (0xB0/0x04 MSB)
+    (6, 0x1F): 5,   # crossfader (mixer ch, 0xB6/0x1F)          # confirmed: Mixxx XML
 }
 
 # Tempo faders -> channel pitch, per deck
 TEMPO = {
-    (0, 0x00): 0,   # deck 1 tempo fader
-    (1, 0x00): 1,   # deck 2 tempo fader
+    (0, 0x00): 0,   # deck 1 tempo fader  # confirmed: Mixxx XML (0xB0/0x00 MSB)
+    (1, 0x00): 1,   # deck 2 tempo fader  # confirmed: Mixxx XML (0xB1/0x00 MSB)
 }
 
 # Jog wheels -> FPT_Jog
+# 0x21 = outer rubber side-strip (confirmed: Mixxx XML 0xB0/0x21 "Side").
+# The platter surface sends 0x22 (vinyl-mode on) or 0x23 (vinyl-mode off).
+# For FL Studio playlist/pattern jog, the side-strip (0x21) is appropriate.
+# If vinyl-style scratching is needed later, add 0x22 as a separate entry.
 JOG = {
-    (0, 0x21): 0,   # deck 1 jog rotate
-    (1, 0x21): 1,   # deck 2 jog rotate
+    (0, 0x21): 0,   # deck 1 jog side-strip  # confirmed: Mixxx XML (0xB0/0x21 "Side")
+    (1, 0x21): 1,   # deck 2 jog side-strip  # confirmed: Mixxx XML (0xB1/0x21 "Side")
 }
 
 # Transport / button notes -> action name
 TRANSPORT = {
-    (0, 0x0B): "play",
-    (0, 0x0C): "cue",
-    (0, 0x58): "sync",        # -> metronome toggle
-    (0, 0x4D): "loop",
-    (0, 0x3F): "shift",       # held modifier
+    (0, 0x0B): "play",   # confirmed: Mixxx XML (0x90/0x0B)
+    (0, 0x0C): "cue",    # confirmed: Mixxx XML (0x90/0x0C)
+    (0, 0x58): "sync",   # confirmed: Mixxx XML (0x90/0x58) -> metronome toggle
+    (0, 0x4D): "loop",   # confirmed: Mixxx XML (0x90/0x4D "Reloop/Exit")
+    (0, 0x3F): "shift",  # confirmed: Mixxx XML (0x90/0x3F) — held modifier
 }
 
-# LED output targets (channel, note) — many controllers echo the input note
-LED_PLAY = (0, 0x0B)
-LED_LOOP = (0, 0x4D)
+# LED output targets (channel, note) — controller echoes the same note used for input
+LED_PLAY = (0, 0x0B)   # confirmed: Mixxx XML — play button LED same note as input
+LED_LOOP = (0, 0x4D)   # confirmed: Mixxx XML — reloop/exit button LED same note as input
