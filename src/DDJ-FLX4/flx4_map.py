@@ -23,7 +23,7 @@ def cc_to_unit(value):
 
 
 def cc_to_pitch(value):
-    """0..127 -> -1.0..1.0 centered at 64 (channel pitch)."""
+    """0..127 -> -1.0..~1.0 centered at 64 (max 63/64 at value 127; channel pitch)."""
     return (value - 64) / 64.0
 
 
@@ -33,7 +33,7 @@ def jog_delta(value):
 
 
 # --- FPC note targets for the 16 pads ---------------------------------------
-# FPC's 16 pads listen on these MIDI notes by default (B5..) — fixed by FPC.
+# FPC's 16 pads listen on these MIDI notes by default (notes 36..51) — fixed by FPC.
 FPC_NOTES = [
     36, 37, 38, 39, 40, 41, 42, 43,
     44, 45, 46, 47, 48, 49, 50, 51,
