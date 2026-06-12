@@ -3,7 +3,6 @@ import importlib
 
 def test_stub_modules_import_and_record():
     device = importlib.import_module("device")
-    device.calls.clear()
     device.midiOutMsg(0x123)
     assert device.calls == [("midiOutMsg", 0x123)]
 

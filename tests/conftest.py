@@ -8,10 +8,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STUBS = os.path.join(ROOT, "tests", "stubs")
 SRC = os.path.join(ROOT, "src", "DDJ-FLX4")
 
-# Stubs first so `import mixer` etc. resolve to fakes, then the source folder.
-for path in (STUBS, SRC):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+# Insert SRC first, then STUBS, so STUBS sits at sys.path[0] and shadows
+# any same-named module (the FL API names) during tests.
+if SRC not in sys.path:
+    sys.path.insert(0, SRC)
+if STUBS not in sys.path:
+    sys.path.insert(0, STUBS)
 
 STUB_MODULES = ["device", "transport", "mixer", "channels", "plugins", "ui", "general", "midi"]
 

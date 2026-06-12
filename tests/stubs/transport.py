@@ -1,5 +1,4 @@
 calls = []
-_playing = False
 
 def start():
     calls.append(("start",))
@@ -17,4 +16,4 @@ def globalTransport(command, value):
     calls.append(("globalTransport", command, value))
 
 def isPlaying():
-    return _playing
+    return False
