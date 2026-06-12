@@ -15,7 +15,7 @@ class FakeEvent:
 
 
 def test_note_on_routes_to_pads():
-    e = FakeEvent(m.NOTE_ON | 0, 0x05, 100)
+    e = FakeEvent(m.NOTE_ON | 7, 0x05, 100)
     dev.handle_midi(e)
     assert e.handled is True
     assert channels.calls[0][0] == "midiNoteOn"
@@ -43,7 +43,7 @@ def test_cc_routes_to_jog():
 
 
 def test_note_on_zero_velocity_is_treated_as_off():
-    e = FakeEvent(m.NOTE_ON | 1, 0x00, 0)     # deck 2 pad 0, release
+    e = FakeEvent(m.NOTE_ON | 9, 0x00, 0)     # deck 2 pad 0, release
     dev.handle_midi(e)
     assert channels.calls == [("midiNoteOn", 0, m.FPC_NOTES[8], 0, 0)]
 

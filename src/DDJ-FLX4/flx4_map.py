@@ -47,16 +47,14 @@ FPC_NOTES = [
 
 # --- control lookups (channel, data1) -> meaning ----------------------------
 # 16 performance pads (hot-cue mode).
-# Official spec (Mixxx XML / Pioneer MIDI message list): deck 1 pads are on ch 7
-# (status 0x97, notes 0x00..0x07) and deck 2 pads on ch 9 (status 0x99).
-# The current mapping uses ch 0 / ch 1 — that DIFFERS from the official spec.
-# The unit tests hard-code channel 0/1 for pad dispatch, so this table cannot be
-# corrected without first updating the tests AND the dispatch layer.  Leave as-is
-# and confirm the correct channels on-device with LOG_MIDI before fixing.
+# Pads are mapped to the official channels per Mixxx Pioneer-DDJ-FLX4.midi.xml and
+# the Pioneer MIDI message list: deck 1 pads on ch 7 (status 0x97, notes 0x00..0x07)
+# and deck 2 pads on ch 9 (status 0x99, notes 0x00..0x07).
+# Confirm exact notes on-device with LOG_MIDI before shipping.
 PADS = {}
 for _i in range(8):
-    PADS[(0, _i)] = _i          # deck 1 -> pad index 0..7  # verify on-device (official: ch 7)
-    PADS[(1, _i)] = _i + 8      # deck 2 -> pad index 8..15 # verify on-device (official: ch 9)
+    PADS[(7, _i)] = _i          # deck 1 hot-cue pads (status 0x97) -> pad index 0..7   # verify on-device
+    PADS[(9, _i)] = _i + 8      # deck 2 hot-cue pads (status 0x99) -> pad index 8..15  # verify on-device
 
 # Channel faders -> mixer track offset from the selected track
 FADERS = {
