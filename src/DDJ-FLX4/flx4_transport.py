@@ -19,7 +19,10 @@ def handle_note(channel, note, is_on):
         return True  # consume the release, do nothing
 
     if action == "play":
-        transport.record() if state.shift else transport.start()
+        if state.shift:
+            transport.record()
+        else:
+            transport.globalTransport(midi.FPT_Play, 1)
     elif action == "cue":
         transport.stop()
     elif action == "sync":

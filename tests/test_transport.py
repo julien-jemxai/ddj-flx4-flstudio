@@ -10,7 +10,7 @@ def setup_function():
 
 def test_play_starts_transport():
     assert flx4_transport.handle_note(channel=0, note=0x0B, is_on=True) is True
-    assert transport.calls == [("start",)]
+    assert transport.calls == [("globalTransport", midi.FPT_Play, 1)]
 
 
 def test_shift_play_records():

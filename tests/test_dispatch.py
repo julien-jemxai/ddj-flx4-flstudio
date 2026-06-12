@@ -25,7 +25,7 @@ def test_note_on_routes_to_transport():
     e = FakeEvent(m.NOTE_ON | 0, 0x0B, 100)   # play
     dev.handle_midi(e)
     assert e.handled is True
-    assert transport.calls == [("start",)]
+    assert transport.calls == [("globalTransport", midi.FPT_Play, 1)]
 
 
 def test_cc_routes_to_mixer():
@@ -52,3 +52,29 @@ def test_unmapped_event_left_unhandled():
     e = FakeEvent(m.CC | 5, 0x77, 64)
     dev.handle_midi(e)
     assert e.handled is False
+
+
+def test_onmidimsg_swallows_handler_exceptions(monkeypatch):
+    import flx4_mixer
+    def boom(*a, **k):
+        raise RuntimeError("simulated FL API failure")
+    monkeypatch.setattr(flx4_mixer, "handle_cc", boom)
+    e = FakeEvent(m.CC | 0, 0x07, 100)  # a knob CC -> would hit mixer.handle_cc
+    # Must NOT raise:
+    dev.OnMidiMsg(e)
+
+
+def test_onrefresh_swallows_exceptions(monkeypatch):
+    import flx4_feedback
+    def boom(*a, **k):
+        raise RuntimeError("simulated FL API failure")
+    monkeypatch.setattr(flx4_feedback, "update", boom)
+    dev.OnRefresh(0)  # must not raise
+
+
+def test_onbeat_swallows_exceptions(monkeypatch):
+    import flx4_feedback
+    def boom(*a, **k):
+        raise RuntimeError("simulated FL API failure")
+    monkeypatch.setattr(flx4_feedback, "beat", boom)
+    dev.OnUpdateBeatIndicator(1)  # must not raise

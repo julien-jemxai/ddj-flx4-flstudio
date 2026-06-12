@@ -3,6 +3,7 @@
 
 Set LOG_MIDI = True, open View > Script output, and wiggle each control to read
 its raw status/data1/data2. Use those to confirm src/DDJ-FLX4/flx4_map.py."""
+import traceback
 import device
 
 import flx4_map as m
@@ -48,12 +49,24 @@ def OnDeInit():
 
 
 def OnMidiMsg(event):
-    handle_midi(event)
+    try:
+        handle_midi(event)
+    except Exception:
+        print("DDJ-FLX4 OnMidiMsg error:")
+        traceback.print_exc()
 
 
 def OnRefresh(flags):
-    flx4_feedback.update(flags)
+    try:
+        flx4_feedback.update(flags)
+    except Exception:
+        print("DDJ-FLX4 OnRefresh error:")
+        traceback.print_exc()
 
 
 def OnUpdateBeatIndicator(value):
-    flx4_feedback.beat(value)
+    try:
+        flx4_feedback.beat(value)
+    except Exception:
+        print("DDJ-FLX4 OnUpdateBeatIndicator error:")
+        traceback.print_exc()
