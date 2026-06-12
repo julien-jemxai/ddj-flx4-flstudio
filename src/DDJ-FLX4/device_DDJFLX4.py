@@ -31,7 +31,7 @@ def handle_midi(event):
         elif (ch, d1) in m.TRANSPORT:
             handled = flx4_transport.handle_note(ch, d1, is_on)
     elif t == m.CC:
-        if (ch, d1) in m.JOG:
+        if (ch, d1) in m.JOG_TURN:
             handled = flx4_transport.handle_jog(ch, d1, d2)
         else:
             handled = flx4_mixer.handle_cc(ch, d1, d2)

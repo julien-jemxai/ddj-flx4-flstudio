@@ -18,9 +18,21 @@ def test_cc_to_pitch_is_centered():
     assert m.cc_to_pitch(0) == -1.0
 
 
-def test_jog_delta_signs_forward_and_back():
-    assert m.jog_delta(1) == 1
-    assert m.jog_delta(127) == -1
+def test_jog_delta_is_offset_64():
+    # FLX4 jog is centered at 64 (offset-64), NOT two's-complement.
+    assert m.jog_delta(64) == 0
+    assert m.jog_delta(65) == 1
+    assert m.jog_delta(63) == -1
+    assert m.jog_delta(127) == 63
+    assert m.jog_delta(1) == -63
+
+
+def test_jog_maps_present():
+    assert m.JOG_TOUCH == {(0, 0x36): 0, (1, 0x36): 1}
+    assert (0, 0x21) in m.JOG_RING and (1, 0x21) in m.JOG_RING
+    assert (0, 0x22) in m.JOG_PLATTER and (0, 0x23) in m.JOG_PLATTER
+    assert (0, 0x21) in m.JOG_TURN and (0, 0x22) in m.JOG_TURN
+    assert m.SCRUB_STEP < m.SEEK_STEP and m.FAST_FACTOR > 1
 
 
 def test_lookups_have_expected_sizes():

@@ -34,8 +34,8 @@ def cc_to_pitch(value):
 
 
 def jog_delta(value):
-    """Relative encoder 2's-complement -> signed delta."""
-    return value if value < 64 else value - 128
+    """FLX4 jog is offset-64: center 64, >64 forward, <64 reverse."""
+    return value - 64
 
 
 # --- FPC note targets for the 16 pads ---------------------------------------
@@ -82,15 +82,22 @@ TEMPO = {
     (1, 0x00): 1,   # deck 2 tempo fader  # confirmed: Mixxx XML (0xB1/0x00 MSB)
 }
 
-# Jog wheels -> FPT_Jog
-# 0x21 = outer rubber side-strip (confirmed: Mixxx XML 0xB0/0x21 "Side").
-# The platter surface sends 0x22 (vinyl-mode on) or 0x23 (vinyl-mode off).
-# For FL Studio playlist/pattern jog, the side-strip (0x21) is appropriate.
-# If vinyl-style scratching is needed later, add 0x22 as a separate entry.
-JOG = {
-    (0, 0x21): 0,   # deck 1 jog side-strip  # confirmed: Mixxx XML (0xB0/0x21 "Side")
-    (1, 0x21): 1,   # deck 2 jog side-strip  # confirmed: Mixxx XML (0xB1/0x21 "Side")
-}
+# Jog wheels. Touch = Note 0x36; ring (edge) = CC 0x21; platter (top surface) =
+# CC 0x22 (Vinyl mode ON, hardware default) or 0x23 (Vinyl OFF). Channel = deck.
+# Decode is offset-64 (see jog_delta). All # verify on-device.
+JOG_TOUCH = {(0, 0x36): 0, (1, 0x36): 1}
+JOG_RING = {(0, 0x21): 0, (1, 0x21): 1}
+JOG_PLATTER = {(0, 0x22): 0, (0, 0x23): 0, (1, 0x22): 1, (1, 0x23): 1}
+JOG_TURN = {}
+JOG_TURN.update(JOG_RING)
+JOG_TURN.update(JOG_PLATTER)
+
+# Jog feel constants (normalized song-pos / volume deltas per unit of jog_delta).
+# First guesses — tune on-device.
+SEEK_STEP = 0.002      # outer ring: coarse seek through the song
+SCRUB_STEP = 0.0005    # platter: fine scrub
+VOL_STEP = 0.004       # right jog: volume change per unit delta
+FAST_FACTOR = 5        # Shift multiplier for fast seek
 
 # Transport / button notes -> action name
 TRANSPORT = {
